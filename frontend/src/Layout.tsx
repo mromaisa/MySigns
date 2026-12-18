@@ -4,24 +4,22 @@ export type Tab = { id: string; label: string; badge?: number }
 type Props = { name: string; role: string; tabs: Tab[]; tab: string; onTab: (id: string) => void; onSignOut: () => void; children: ReactNode }
 
 export default function Layout({ name, role, tabs, tab, onTab, onSignOut, children }: Props) {
-  return <div className="min-h-dvh pb-28 sm:pb-8">
-    <header className="sticky top-0 z-10 border-b border-line bg-white">
-      <div className="mx-auto flex min-h-16 max-w-3xl items-center gap-3 px-4">
-        <Logo /><span className="text-lg font-bold">My Signs</span>
-        <div className="ml-auto flex items-center gap-3">
-          <span className="hidden text-sm text-muted sm:inline">{name} · {role}</span>
-          <Button variant="secondary" className="min-h-11 px-3 text-sm" onClick={onSignOut}>Sign out</Button>
-        </div>
-      </div>
-    </header>
-    {tabs.length > 1 && <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] sm:static sm:border-0 sm:bg-transparent sm:pb-0">
-      <div className="mx-auto flex max-w-3xl gap-1 p-2 sm:px-4">
+  const many = tabs.length > 1
+  return <div className="min-h-dvh lg:flex">
+    <aside className={cx('fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:gap-6 lg:border-r lg:border-t-0 lg:p-4', !many && 'hidden')}>
+      <div className="hidden items-center gap-3 lg:flex"><Logo /><div><p className="font-bold leading-tight">My Signs</p><p className="text-xs text-muted">Home &amp; school</p></div></div>
+      {many && <nav aria-label="Main" className="flex p-1 lg:flex-col lg:gap-1 lg:p-0">
         {tabs.map(t => <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => onTab(t.id)}
-          className={cx('flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 font-semibold sm:flex-none', tab === t.id ? 'bg-brand-100 text-brand-800' : 'text-muted hover:bg-slate-100')}>
-          {t.label}{!!t.badge && <span className="rounded-full bg-red-700 px-2 text-xs text-white">{t.badge}</span>}
-        </button>)}
-      </div>
-    </nav>}
-    <main className="mx-auto max-w-3xl px-4 py-5">{children}</main>
+          className={cx('flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs font-semibold lg:flex-none lg:flex-row lg:justify-start lg:gap-2 lg:px-4 lg:text-base', tab === t.id ? 'bg-brand-700 text-white' : 'text-muted hover:bg-brand-50')}>
+          {t.label}{!!t.badge && <span className="rounded-full bg-red-700 px-2 text-xs text-white">{t.badge}</span>}</button>)}
+      </nav>}
+      <div className="mt-auto hidden space-y-2 border-t border-line pt-4 lg:block"><p className="font-semibold">{name}</p><p className="text-sm capitalize text-muted">{role}</p>
+        <Button variant="secondary" className="w-full" onClick={onSignOut}>Sign out</Button></div>
+    </aside>
+    <div className="min-w-0 flex-1">
+      <header className="sticky top-0 z-10 flex min-h-16 items-center gap-3 border-b border-line bg-white px-4 lg:hidden"><Logo /><span className="text-lg font-bold">My Signs</span>
+        <Button variant="secondary" className="ml-auto min-h-11 px-3 text-sm" onClick={onSignOut}>Sign out</Button></header>
+      <main className="mx-auto max-w-4xl px-4 py-6 pb-28 lg:px-8 lg:pb-10">{children}</main>
+    </div>
   </div>
 }

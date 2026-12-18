@@ -184,6 +184,21 @@ def pending(cid: UUID, user=Depends(me)):
         return c.execute("""select g.id,g.meaning,g.context,g.note,s.meaning current_meaning,s.context current_context from sign_suggestions g
           join signs s on s.id=g.sign_id where s.child_id=%s and g.status='pending' order by g.created_at""", [cid]).fetchall()
 
+@app.patch("/children/{cid}")
+def edit_child(cid: UUID, b: Child, user=Depends(me)):
+    with db() as c:
+        require(c, user["id"], cid, True)
+        return c.execute("update children set display_name=%s, avatar=coalesce(%s, avatar) where id=%s returning id,display_name,avatar", [b.display_name, b.avatar, cid]).fetchone()
+
+@app.delete("/children/{cid}")
+def delete_child(cid: UUID, user=Depends(me)):
+    with db() as c:
+        require(c, user["id"], cid, True)
+        c.execute("update children set deleted_at=now() where id=%s", [cid])
+        c.execute("update child_access set revoked_at=now() where child_id=%s and revoked_at is null", [cid])
+        c.execute("update invitations set expires_at=now() where child_id=%s and accepted_at is null", [cid])
+    return {"ok": True}
+
 @app.post("/suggestions/{gid}/review")
 def review(gid: UUID, b: Review, user=Depends(me)):
     with db() as c:

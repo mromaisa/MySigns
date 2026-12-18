@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from 'react'
 import { api } from './lib'
 import { Alert, Button, Empty, Field, Loading } from './ui'
 
-export default function Sharing({ childId, onPending, onChanged }: { childId: string; onPending?: (n: number) => void; onChanged?: () => void }) {
+export default function Sharing({ childId, part, onPending, onChanged }: { childId: string; part: 'share' | 'review'; onPending?: (n: number) => void; onChanged?: () => void }) {
   const [teachers, setTeachers] = useState<any[] | null>(null), [pending, setPending] = useState<any[]>([]), [link, setLink] = useState(''), [copied, setCopied] = useState(false)
   const [err, setErr] = useState(''), [confirm, setConfirm] = useState(''), [busy, setBusy] = useState(false)
   const load = () => Promise.all([api(`/children/${childId}/access`), api(`/children/${childId}/suggestions`)])
@@ -16,7 +16,7 @@ export default function Sharing({ childId, onPending, onChanged }: { childId: st
   }
   return <section className="space-y-6">
     {err && <Alert kind="error">{err}</Alert>}
-    <div className="space-y-3"><h2>Share with a teacher</h2>
+    <div hidden={part !== 'share'} className="space-y-3"><h1>Sharing &amp; access</h1>
       <form onSubmit={invite} className="card space-y-3">
         <p className="text-sm text-muted">Create a link and send it to the teacher. It works once and expires in 48 hours.</p>
         <Field label="Teacher’s email (optional, locks the link to them)"><input className="input" name="email" type="email" /></Field>
@@ -28,7 +28,7 @@ export default function Sharing({ childId, onPending, onChanged }: { childId: st
         <div className="min-w-0"><p className="font-semibold">{t.name}</p><p className="truncate text-sm text-muted">{t.email}</p></div>
         <Button variant={confirm === t.id ? 'danger' : 'secondary'} onClick={() => confirm === t.id ? run(api(`/children/${childId}/access/${t.id}`, 'DELETE')) : setConfirm(t.id)}>{confirm === t.id ? 'Confirm revoke' : 'Revoke access'}</Button></div>)}
     </div>
-    <div className="space-y-3"><h2>Suggestions to review</h2>
+    <div hidden={part !== 'review'} className="space-y-3"><h1>Suggestions to review</h1>
       {!pending.length && <Empty title="Nothing to review">Teacher suggestions will appear here.</Empty>}
       {pending.map(g => <form className="card space-y-3" key={g.id} onSubmit={e => {
         e.preventDefault()
@@ -39,7 +39,7 @@ export default function Sharing({ childId, onPending, onChanged }: { childId: st
         {g.note && <p className="text-sm">Teacher’s note: {g.note}</p>}
         <Field label="Meaning (edit before accepting if needed)"><input className="input" name="meaning" defaultValue={g.meaning || g.current_meaning} /></Field>
         <Field label="Context"><textarea className="input" name="context" defaultValue={g.context || g.current_context} /></Field>
-        <div className="flex gap-2"><Button type="submit" value="yes">Accept</Button><Button type="submit" variant="secondary" value="no">Reject</Button></div>
+        <div className="flex gap-2"><Button type="submit" value="yes">Approve &amp; update</Button><Button type="submit" variant="secondary" value="no">Reject</Button></div>
       </form>)}
     </div>
   </section>

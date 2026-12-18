@@ -2,7 +2,17 @@ import os, httpx, psycopg
 from psycopg.rows import dict_row
 from fastapi import Header, HTTPException
 
-def env(k): return os.environ[k]
+# import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Explicitly load /home/romaisa/my-signs/backend/.env regardless of where uvicorn is started
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+def env(k):
+    return os.environ[k]
+
+# def env(k): return os.environ[k]
 def db(): return psycopg.connect(env("DATABASE_URL"), row_factory=dict_row, prepare_threshold=None)
 
 def auth_user(authorization: str = Header("")):

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @theme {
-  --color-brand-50: #f0fdfa; --color-brand-100: #ccfbf1; --color-brand-600: #0d9488; --color-brand-700: #0f766e; --color-brand-800: #115e59;
-  --color-ink: #0f172a; --color-muted: #475569; --color-line: #cbd5e1; --color-surface: #f8fafc;
+  --color-brand-50: #eef6f1; --color-brand-100: #dcebe3; --color-brand-600: #4f7a64; --color-brand-700: #2f5241; --color-brand-800: #223d30;
+  --color-ink: #1c2b23; --color-muted: #4b5563; --color-line: #d9d4c7; --color-surface: #faf8f3;
   --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
 }
 @layer base {
@@ -11,7 +11,7 @@
   video { @apply w-full rounded-xl bg-black; }
 }
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-2 min-h-12 px-5 rounded-xl font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none; }
+  .btn { @apply inline-flex items-center justify-center gap-2 min-h-12 px-5 rounded-lg font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none; }
   .btn-primary { @apply bg-brand-700 text-white hover:bg-brand-800; }
   .btn-secondary { @apply bg-white text-ink border border-slate-400 hover:bg-slate-100; }
   .btn-secondary[aria-pressed="true"] { @apply bg-brand-700 border-brand-700 text-white; }

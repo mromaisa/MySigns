@@ -28,7 +28,8 @@ function SignForm({ sign, childId, done }: { sign?: Sign; childId: string; done:
   }
   return <form onSubmit={save} className="card space-y-4">
     <h3>{sign ? 'Edit sign' : 'New sign'}</h3>
-    {!sign && <Recorder clip={clip} onClip={setClip} />}
+    {!sign && <section className="space-y-2"><h4 className="font-semibold">1. Sign video</h4><Recorder clip={clip} onClip={setClip} /></section>}
+    <h4 className="font-semibold">{sign ? '' : '2. '}Meaning &amp; context</h4>
     <Field label="Meaning"><input className="input" name="meaning" required maxLength={100} defaultValue={sign?.meaning} /></Field>
     <Field label="Category (for example Food)"><input className="input" name="category" required maxLength={50} defaultValue={sign?.category} /></Field>
     <Field label="Context (optional)"><textarea className="input" name="context" maxLength={500} defaultValue={sign?.context} /></Field>
@@ -90,7 +91,7 @@ function Detail({ sign, childId, guardian, done }: { sign: Sign; childId: string
 }
 
 const MODES = [['meaning', 'Meaning'], ['category', 'Category'], ['gesture', 'Gesture']]
-export default function Signs({ childId, guardian, refresh = 0 }: { childId: string; guardian: boolean; refresh?: number }) {
+export default function Signs({ childId, guardian, refresh = 0, addSignal = 0 }: { childId: string; guardian: boolean; refresh?: number; addSignal?: number }) {
   const [signs, setSigns] = useState<Sign[] | null>(null), [open, setOpen] = useState<Sign | null>(null), [adding, setAdding] = useState(false)
   const [mode, setMode] = useState('meaning'), [query, setQuery] = useState(''), [cats, setCats] = useState<string[]>([]), [cat, setCat] = useState(''), [error, setError] = useState('')
   const load = useCallback(() => {
@@ -99,6 +100,7 @@ export default function Signs({ childId, guardian, refresh = 0 }: { childId: str
       .catch(e => { setSigns([]); setError(e.message) })
   }, [childId, query, refresh])
   useEffect(() => { load() }, [load])
+  useEffect(() => { if (addSignal) { setOpen(null); setAdding(true) } }, [addSignal])
   const done = () => { setOpen(null); setAdding(false); load() }
   if (open) return <Detail sign={open} childId={childId} guardian={guardian} done={done} />
   const filter = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); setQuery(new URLSearchParams([...new FormData(e.currentTarget)] as [string, string][]).toString()) }
@@ -123,10 +125,12 @@ export default function Signs({ childId, guardian, refresh = 0 }: { childId: str
     {!signs ? <Loading /> : <>
       {!error && <p aria-live="polite" className="text-sm text-muted">{signs.length} {signs.length === 1 ? 'sign' : 'signs'}</p>}
       {!signs.length && !error && (guardian && !query ? <Empty title="No signs yet">Tap “Add sign” to record the first one.</Empty> : <Empty title="No signs found">Try different words, or choose fewer gesture details.</Empty>)}
-      <div className="space-y-3">{signs.map(s => <button key={s.id} type="button" onClick={() => setOpen(s)} className="card flex w-full items-center gap-4 text-left hover:border-brand-600">
-        <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-xl bg-brand-100 text-2xl font-bold text-brand-800">{s.meaning[0]?.toUpperCase()}</span>
-        <span className="min-w-0"><span className="block text-lg font-bold">{s.meaning}</span>
-          <span className="mt-1 flex flex-wrap gap-2"><Badge>{s.category}</Badge>{s.status === 'retired' && <Badge warn>Retired</Badge>}</span>
-          {s.context && <span className="mt-1 block text-sm text-muted line-clamp-2">{s.context}</span>}</span></button>)}</div></>}
+      <div className="grid gap-4 sm:grid-cols-2">{signs.map(s => <button key={s.id} type="button" onClick={() => setOpen(s)} className="card flex flex-col overflow-hidden p-0 text-left hover:border-brand-600">
+        <span aria-hidden className="relative grid aspect-video w-full place-items-center bg-brand-100"><span className="text-5xl font-bold text-brand-700">{s.meaning[0]?.toUpperCase()}</span>
+          <span className="absolute bottom-2 right-2 grid size-10 place-items-center rounded-full bg-white text-brand-800">▶</span></span>
+        <span className="block space-y-1 p-4"><span className="block text-lg font-bold">{s.meaning}</span>
+          <span className="flex flex-wrap gap-2"><Badge>{s.category}</Badge>{s.status === 'retired' && <Badge warn>Retired</Badge>}</span>
+          {s.context && <span className="block text-sm text-muted line-clamp-2">{s.context}</span>}
+          <span className="block pt-1 text-sm font-semibold text-brand-700">View details →</span></span></button>)}</div></>}
   </section>
 }

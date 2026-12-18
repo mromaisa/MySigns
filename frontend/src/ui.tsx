@@ -18,5 +18,5 @@ export const Field = ({ label, children }: { label: string; children: ReactNode 
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) =>
   <div className="card text-center py-10"><h3>{title}</h3>{children && <p className="mx-auto mt-2 max-w-sm text-muted">{children}</p>}</div>
 export const Logo = () => <span aria-hidden className="grid size-10 place-items-center rounded-xl bg-brand-700 text-lg font-bold text-white">MS</span>
-export const Avatar = ({ name }: { name: string }) =>
-  <span aria-hidden className="grid size-8 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-800">{name[0]?.toUpperCase()}</span>
+export const Avatar = ({ name, big }: { name: string; big?: boolean }) =>
+  <span aria-hidden className={cx('grid shrink-0 place-items-center rounded-full bg-brand-100 font-bold text-brand-800', big ? 'size-14 text-xl' : 'size-8 text-sm')}>{name[0]?.toUpperCase()}</span>
