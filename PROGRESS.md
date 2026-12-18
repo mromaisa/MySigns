@@ -44,3 +44,8 @@ Everything in this release: backend/, frontend/, AGENTS.md, PROGRESS.md, README.
 - Extended `backend/tests/test_flow.py` (pending before review, accepted after, 403 for parent, 404 after revocation) and `frontend/tests/integration.test.tsx` (teacher sees Pending then Approved).
 - Verified here: `npm run build` (tsc + vite) passes; `python3 -m py_compile` passes.
 - NOT run here: `python -m pytest` (no pytest/fastapi installed, no `TEST_DATABASE_URL`) and `npm run test:integration` (no throwaway Postgres; vitest 5 workers fail on Node 20 because undici needs Node 22 APIs). Run both in the documented test environment.
+
+## Teacher child navigation (2026-12-18)
+- Added optional `childNav` to `Layout.tsx`: the teacher sidebar lists accessible children as clickable tiles with the active child highlighted; selecting a child reveals two indented sub-tiles (`Search signs`, `My suggestions`). One responsive nav tree (horizontal scroll on mobile, vertical column on desktop) avoids duplicate buttons.
+- `App.tsx` builds `childNav` from the teacher's children and limits the horizontal child pills to parents.
+- Verified here: `npm run build` (tsc + vite) passes. `npm run test:integration` not run here (needs the throwaway Postgres/backend).

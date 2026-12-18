@@ -86,11 +86,12 @@ function Home({ user }: { user: User }) {
   const cur = children?.find(c => c.id === selected)
   const tabs = parent ? [{ id: 'dashboard', label: 'Dashboard' }, { id: 'children', label: 'Children' }, { id: 'dictionary', label: 'Dictionary' }, { id: 'share', label: 'Sharing' }, { id: 'review', label: 'Suggestions', badge: pending }]
     : [{ id: 'dictionary', label: 'Search signs' }, { id: 'my-suggestions', label: 'My suggestions' }]
-  return <Layout name={user.name} role={user.role} tabs={tabs} tab={tab} onTab={setTab} onSignOut={() => supabase.auth.signOut()}>
+  const childNav = !parent && children ? { items: children.map(c => ({ id: c.id, name: c.display_name })), selected, onSelect: setSelected } : undefined
+  return <Layout name={user.name} role={user.role} tabs={tabs} tab={tab} onTab={setTab} onSignOut={() => supabase.auth.signOut()} childNav={childNav}>
     <div className="space-y-5">
       {note && <Alert kind={note.kind}>{note.text}</Alert>}
       {!children ? <Loading /> : <>
-        {tab !== 'children' && children.length > 0 && <div className="flex flex-wrap items-center gap-2" role="group" aria-label={parent ? 'Your children' : 'Shared with you'}>
+        {parent && tab !== 'children' && children.length > 0 && <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Your children">
           {children.map(c => <button key={c.id} type="button" aria-pressed={c.id === selected} onClick={() => setSelected(c.id)}
             className={cx('flex min-h-12 items-center gap-2 rounded-full border px-4 font-semibold', c.id === selected ? 'border-brand-700 bg-brand-700 text-white' : 'border-slate-400 bg-white')}>
             <Avatar name={c.display_name} /><span>{c.display_name}</span></button>)}</div>}
