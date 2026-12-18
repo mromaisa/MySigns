@@ -12,14 +12,10 @@ app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "http
 BUCKET, MAX_BYTES, GROUPS = "sign-videos", 25 * 1024 * 1024, ("body", "hand", "movement", "orientation")
 
 
-app = FastAPI(title="My Signs")
-app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173").split(","), allow_methods=["*"], allow_headers=["*"])
-BUCKET, MAX_BYTES, GROUPS = "sign-videos", 25 * 1024 * 1024, ("body", "hand", "movement", "orientation")
-
-# def me(u=Depends(auth_user)):
-#     with db() as c: row = c.execute("select * from users where id=%s", [u["id"]]).fetchone()
-#     if not row: raise HTTPException(403, "Profile required")
-#     return row
+def me(u=Depends(auth_user)):
+    with db() as c: row = c.execute("select * from users where id=%s", [u["id"]]).fetchone()
+    if not row: raise HTTPException(403, "Profile required")
+    return row
 
 class Profile(BaseModel):
     name: str = Field(min_length=1, max_length=80)
