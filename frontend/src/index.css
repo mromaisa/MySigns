@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@theme {
+  --color-brand-50: #f0fdfa; --color-brand-100: #ccfbf1; --color-brand-600: #0d9488; --color-brand-700: #0f766e; --color-brand-800: #115e59;
+  --color-ink: #0f172a; --color-muted: #475569; --color-line: #cbd5e1; --color-surface: #f8fafc;
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+@layer base {
+  body { @apply bg-surface text-ink font-sans antialiased text-base; }
+  h1 { @apply text-2xl font-bold; } h2 { @apply text-xl font-bold; } h3 { @apply text-lg font-semibold; }
+  :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  video { @apply w-full rounded-xl bg-black; }
+}
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 min-h-12 px-5 rounded-xl font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary { @apply bg-brand-700 text-white hover:bg-brand-800; }
+  .btn-secondary { @apply bg-white text-ink border border-slate-400 hover:bg-slate-100; }
+  .btn-secondary[aria-pressed="true"] { @apply bg-brand-700 border-brand-700 text-white; }
+  .btn-danger { @apply bg-red-700 text-white hover:bg-red-800; }
+  .btn-ghost { @apply text-brand-800 hover:bg-brand-50; }
+  .input { @apply block w-full min-h-12 rounded-xl border border-slate-500 bg-white px-4 text-base; }
+  textarea.input { @apply min-h-24 py-3; }
+  .card { @apply bg-white rounded-2xl border border-line p-4 shadow-sm; }
+  .chip { @apply inline-flex items-center min-h-11 px-4 rounded-full border border-slate-500 bg-white text-sm font-medium cursor-pointer select-none capitalize has-checked:bg-brand-700 has-checked:border-brand-700 has-checked:text-white has-focus-visible:ring-4 has-focus-visible:ring-amber-400; }
+  .chip input { @apply sr-only; }
+}
