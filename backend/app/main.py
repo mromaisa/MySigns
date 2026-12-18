@@ -11,6 +11,15 @@ app = FastAPI(title="My Signs")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173").split(","), allow_methods=["*"], allow_headers=["*"])
 BUCKET, MAX_BYTES, GROUPS = "sign-videos", 25 * 1024 * 1024, ("body", "hand", "movement", "orientation")
 
+@app.get("/health", include_in_schema=False)
+def health():
+    try:
+        with db() as c:
+            c.execute("select 1")
+        return {"status": "ok"}
+    except Exception:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
 
 def me(u=Depends(auth_user)):
     with db() as c: row = c.execute("select * from users where id=%s", [u["id"]]).fetchone()
