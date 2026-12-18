@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { api, supabase, Child, User } from './lib'
-import { Alert, Avatar, Button, Empty, Field, Loading, Logo, cx } from './ui'
+import { api, getDemoRole, setDemoRole, Child, User } from './lib'
+import { Alert, Avatar, Button, Empty, Field, Loading, cx } from './ui'
 import Layout from './Layout'
 import Signs from './Signs'
 import Sharing from './Sharing'
@@ -10,28 +10,11 @@ import TeacherSuggestions from './TeacherSuggestions'
 
 const values = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
 type Note = { kind: 'error' | 'success' | 'info'; text: string } | null
-const Screen = ({ children }: { children: React.ReactNode }) => <main className="grid min-h-dvh place-items-center bg-brand-50 p-4"><div className="card w-full max-w-md space-y-4 p-6">{children}</div></main>
-
-function Auth() {
-  const [signup, setSignup] = useState(false), [note, setNote] = useState<Note>(null), [busy, setBusy] = useState(false)
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault(); const { confirm, ...v } = values(e) as { email: string; password: string; confirm?: string }
-    if (signup && confirm !== v.password) return setNote({ kind: 'error', text: 'The two passwords do not match.' })
-    setBusy(true)
-    const { data, error } = signup ? await supabase.auth.signUp(v) : await supabase.auth.signInWithPassword(v)
-    setBusy(false)
-    setNote(error ? { kind: 'error', text: error.message } : signup && !data.session ? { kind: 'info', text: 'Check your email to confirm, then sign in.' } : null)
-  }
-  return <Screen><form onSubmit={submit} className="space-y-4">
-    <div className="space-y-2"><Logo /><h1 className="text-3xl">{signup ? 'Create your account' : 'Welcome back!'}</h1><p className="text-muted">{signup ? 'Start a dictionary your child’s teachers can understand.' : 'Sign in to your child’s sign dictionary.'}</p></div>
-    <Field label="Email"><input className="input" name="email" type="email" autoComplete="email" required /></Field>
-    <Field label="Password (8+ characters)"><input className="input" name="password" type="password" minLength={8} autoComplete={signup ? 'new-password' : 'current-password'} required /></Field>
-    {signup && <Field label="Confirm password"><input className="input" name="confirm" type="password" minLength={8} autoComplete="new-password" required /></Field>}
-    {note && <Alert kind={note.kind}>{note.text}</Alert>}
-    <Button type="submit" busy={busy} className="w-full">{signup ? 'Create account' : 'Sign in'}</Button>
-    <Button type="button" variant="ghost" className="w-full" onClick={() => { setSignup(!signup); setNote(null) }}>{signup ? 'I already have an account' : 'New here? Create an account'}</Button>
-  </form></Screen>
-}
+const Screen = ({ children }: { children: React.ReactNode }) => (
+  <main className="grid min-h-dvh place-items-center bg-brand-50 p-4">
+    <div className="card w-full max-w-md space-y-4 p-6">{children}</div>
+  </main>
+)
 
 function ManageChild({ child, onDone }: { child: Child; onDone: () => void }) {
   const [busy, setBusy] = useState(false), [confirm, setConfirm] = useState(false), [err, setErr] = useState('')
@@ -68,7 +51,7 @@ const Dashboard = ({ user, child, go }: { user: User; child: Child; go: (tab: st
   </section>
 }
 
-function Home({ user }: { user: User }) {
+function Home({ user, onSwitchRole }: { user: User; onSwitchRole: (role: 'parent' | 'teacher') => void }) {
   const [children, setChildren] = useState<Child[] | null>(null), [selected, setSelected] = useState(''), [note, setNote] = useState<Note>(null)
   const parent = user.role === 'parent'
   const [tab, setTab] = useState(parent ? 'dashboard' : 'dictionary'), [pending, setPending] = useState(0), [dictVersion, setDictVersion] = useState(0), [addSignal, setAddSignal] = useState(0)
@@ -94,8 +77,26 @@ function Home({ user }: { user: User }) {
     : [{ id: 'dictionary', label: 'Search signs' }, { id: 'my-suggestions', label: 'My suggestions' }]
   const topTabs = parent ? undefined : [{ id: 'connect', label: 'Connect' }]
   const childNav = !parent && children ? { items: children.map(c => ({ id: c.id, name: c.display_name })), selected, onSelect: (id: string) => { setSelected(id); if (tab === 'connect') setTab('dictionary') } } : undefined
-  return <Layout name={user.name} role={user.role} tabs={tabs} tab={tab} onTab={setTab} onSignOut={() => supabase.auth.signOut()} childNav={childNav} topTabs={topTabs}>
+
+  return <Layout
+    name={user.name}
+    role={user.role}
+    tabs={tabs}
+    tab={tab}
+    onTab={setTab}
+    onSignOut={() => onSwitchRole(parent ? 'teacher' : 'parent')}
+    childNav={childNav}
+    topTabs={topTabs}
+  >
     <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-brand-50 px-4 py-2 text-sm">
+        <span>Live demo mode — viewing as <strong>{parent ? 'Demo Parent' : 'Demo Teacher'}</strong></span>
+        <div className="flex gap-2">
+          <Button type="button" variant={parent ? 'primary' : 'secondary'} onClick={() => onSwitchRole('parent')} disabled={parent}>Demo Parent</Button>
+          <Button type="button" variant={!parent ? 'primary' : 'secondary'} onClick={() => onSwitchRole('teacher')} disabled={!parent}>Demo Teacher</Button>
+        </div>
+      </div>
+
       {note && <Alert kind={note.kind}>{note.text}</Alert>}
       {!children ? <Loading /> : <>
         {parent && tab !== 'children' && children.length > 0 && <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Your children">
@@ -122,25 +123,20 @@ function Home({ user }: { user: User }) {
 }
 
 export default function App() {
-  const [uid, setUid] = useState<string | null | undefined>(undefined), [user, setUser] = useState<User | null | undefined>(undefined), [msg, setMsg] = useState('')
-  useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setUid(s?.user.id ?? null))
-    return () => data.subscription.unsubscribe()
-  }, [])
+  const [role, setRole] = useState<'parent' | 'teacher'>(getDemoRole)
+  const [user, setUser] = useState<User | null | undefined>(undefined)
+  const [msg, setMsg] = useState('')
+
   useEffect(() => {
     setUser(undefined); setMsg('')
-    if (uid) api<User>('/me').then(setUser).catch(e => e.status === 403 ? setUser(null) : setMsg(e.message))
-  }, [uid])
-  if (uid === undefined) return <Screen><Loading /></Screen>
-  if (!uid) return <Auth />
-  if (user) return <Home key={uid} user={user} />
-  if (user === undefined) return <Screen>{msg ? <><Alert kind="error">{msg}</Alert><Button variant="secondary" onClick={() => supabase.auth.signOut()}>Sign out</Button></> : <Loading />}</Screen>
-  return <Screen><form className="space-y-4" onSubmit={e => { e.preventDefault(); api<User>('/me', 'POST', values(e)).then(setUser).catch(x => setMsg(x.message)) }}>
-    <h1>Welcome to My Signs</h1><Field label="Your name"><input className="input" name="name" required maxLength={80} /></Field>
-    <fieldset className="space-y-2"><legend className="mb-1 text-sm font-semibold">I am a…</legend>
-      {[['parent', 'Parent', 'Create child profiles and record signs'], ['teacher', 'Teacher', 'View dictionaries shared with me and suggest clarifications']].map(([v, t, d], i) =>
-        <label key={v} className="card block cursor-pointer has-checked:border-brand-700 has-checked:bg-brand-50 has-checked:ring-2 has-checked:ring-brand-700">
-          <input className="sr-only" type="radio" name="role" value={v} defaultChecked={i === 0} /><span className="block font-semibold">{t}</span><span className="text-sm text-muted">{d}</span></label>)}
-    </fieldset>
-    {msg && <Alert kind="error">{msg}</Alert>}<Button type="submit" className="w-full">Continue</Button></form></Screen>
+    api<User>('/me').then(setUser).catch(e => setMsg(e.message))
+  }, [role])
+
+  function switchRole(next: 'parent' | 'teacher') {
+    setDemoRole(next)
+    setRole(next)
+  }
+
+  if (user) return <Home key={user.id} user={user} onSwitchRole={switchRole} />
+  return <Screen>{msg ? <Alert kind="error">{msg}</Alert> : <Loading />}</Screen>
 }
