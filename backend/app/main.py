@@ -145,7 +145,9 @@ def accept(b: Accept, user=Depends(me)):
         inv = c.execute("""update invitations set accepted_at=now() where token_hash=%s and accepted_at is null and expires_at>now()
           and (email is null or email=%s) returning child_id""", [digest(b.token), user["email"].lower()]).fetchone()
         if not inv: raise HTTPException(404, "Invitation is invalid or expired")
-        c.execute("insert into child_access(child_id,user_id) values(%s,%s) on conflict(child_id,user_id) do update set revoked_at=null", [inv["child_id"], user["id"]])
+        c.execute("insert into child_access(child_id, user_id) values(%s, %s) on conflict (child_id, user_id) where revoked_at is null do nothing",
+    [inv["child_id"], user["id"]],
+)
     return inv
 
 @app.get("/children/{cid}/access")
@@ -158,7 +160,9 @@ def access(cid: UUID, user=Depends(me)):
 def revoke(cid: UUID, uid: UUID, user=Depends(me)):
     with db() as c:
         require(c, user["id"], cid, True)
-        c.execute("update child_access set revoked_at=now() where child_id=%s and user_id=%s", [cid, uid])
+        c.execute("update child_access set revoked_at=now() where child_id=%s and user_id=%s and revoked_at is null",
+    [cid, uid],
+)
         c.execute("update invitations set expires_at=now() where child_id=%s and accepted_at is null", [cid])
     return {"ok": True}
 
