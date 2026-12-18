@@ -23,11 +23,13 @@ frontend/
   src/Layout.tsx       responsive sidebar (mobile bottom nav) + header
   src/Signs.tsx        dictionary, 3 search modes, add/edit/detail/delete, player
   src/Recorder.tsx     getUserMedia + MediaRecorder, preview/retake, file picker
-  src/Sharing.tsx      invite link, access list/revoke, suggestion review
+  src/Sharing.tsx      invite code/link/QR, access list/revoke, suggestion review
+  src/Connect.tsx      teacher Connect tab: link/code entry + QR camera scan (jsQR)
+  src/invite.ts        invite parsing/formatting and pending-invite storage
   src/TeacherSuggestions.tsx  teacher's own suggestions with status (My suggestions tab)
   src/lib.ts           Supabase client, api()/upload(), FEATURES, shared types
   src/ui.tsx           Button, Alert, Badge, Field, Empty, Loading, Logo, Avatar, cx
-  src/main.tsx         reads #invite=<token> into sessionStorage, mounts App
+  src/main.tsx         reads #invite=<token> into localStorage, mounts App
   src/index.css        Tailwind theme tokens and component classes
   tests/integration.test.tsx  Vitest + jsdom, Supabase mocked, real backend
   tests/fake_supabase.py       fake Auth/Storage on :9999 (tests only)
@@ -62,8 +64,8 @@ Auth: every request resolves `auth_user()` (Bearer JWT validated via `GET /auth/
 | POST | `/children/{cid}/signs` | guardian; multipart `data` (JSON), `duration`, `video` |
 | PATCH, DELETE | `/signs/{sid}` | guardian edit / delete (deletes storage object) |
 | GET | `/signs/{sid}/url` | authorized playback URL, signed for 60 s |
-| POST | `/children/{cid}/invitations` | guardian; returns raw token (only hash persisted) |
-| POST | `/invitations/accept` | teacher; token in body, single use, optional email lock |
+| POST | `/children/{cid}/invitations` | guardian; returns 12-char uppercase code (only hash persisted) |
+| POST | `/invitations/accept` | teacher; code/token in body (hyphens/spaces/case normalized; legacy tokens accepted), single use, optional email lock |
 | GET | `/children/{cid}/access` | guardian; active users |
 | DELETE | `/children/{cid}/access/{uid}` | guardian revoke; also expires pending invitations |
 | POST | `/signs/{sid}/suggestions` | teacher; separate suggestion record |
@@ -74,7 +76,7 @@ Auth: every request resolves `auth_user()` (Bearer JWT validated via `GET /auth/
 Upload rules: WebM/MP4 magic bytes, ≤25 MB, duration 1–20 s; key `{cid}/{uuid}.{ext}`. Storage failures roll back the DB insert/delete.
 
 ## Frontend routes, state, auth
-No router library. `App.tsx` gates on `onAuthStateChange` → `uid`; `GET /me` → profile (403 → role/name form) → `Home` with tab state: parent `dashboard|children|dictionary|share|review`, teacher `dictionary|my-suggestions`. Children selected by in-memory `selected` id; "Add sign" uses `addSignal` counter, dictionary refresh uses `dictVersion` counter. `main.tsx` captures `#invite=<token>` into `sessionStorage`; `Home` consumes and POSTs `/invitations/accept` once on mount. `lib.ts`: Supabase client, `token()` from `getSession()`, `api()` (JSON + Bearer, throws with `detail`/`status`), `upload()` (XHR with progress), `mySuggestions()` (teacher's own suggestions), `FEATURES` vocabulary, `Sign`/`Child`/`User`/`Suggestion` types. UI states: Loading, Alert (error/success/info), Empty, Badge, upload progress; playback speed 0.5×/1×, no autoplay.
+No router library. `App.tsx` gates on `onAuthStateChange` → `uid`; `GET /me` → profile (403 → role/name form) → `Home` with tab state: parent `dashboard|children|dictionary|share|review`, teacher `dictionary|my-suggestions|connect`. Children selected by in-memory `selected` id; "Add sign" uses `addSignal` counter, dictionary refresh uses `dictVersion` counter. `main.tsx` captures `#invite=<token>` into `localStorage` (via `invite.ts`); `Home` consumes and POSTs `/invitations/accept` once on mount, keeping the pending token until success (404 clears it). Parents create an invitation and see a code, link, and QR code (`qrcode.react`) in `Sharing.tsx`; teachers use the top-level `Connect` tab (before the children list) to paste a link/code or scan the QR with the camera (`jsQR` + `getUserMedia`, with manual entry as fallback). `lib.ts`: Supabase client, `token()` from `getSession()`, `api()` (JSON + Bearer, throws with `detail`/`status`), `upload()` (XHR with progress), `mySuggestions()` (teacher's own suggestions), `FEATURES` vocabulary, `Sign`/`Child`/`User`/`Suggestion` types. UI states: Loading, Alert (error/success/info), Empty, Badge, upload progress; playback speed 0.5×/1×, no autoplay.
 
 ## Conventions
 - Backend is intentionally flat: routes, dependencies and request schemas in `main.py`; helpers in `core.py`; ranking in `search.py`. Use `db()` context manager (psycopg `dict_row`), not an ORM.
@@ -101,4 +103,4 @@ API outline deviations (§10): no `GET /children/{child_id}` or `GET /invitation
 
 Search: ranking runs in Python over lowercased strings (not DB `ILIKE`/FTS); no indexes on filtered columns.
 
-Testing / deployment gaps (see `PROGRESS.md`): real Supabase auth, Storage and signed URLs; browser UI; phone camera; expired and wrong-email invites; OR/AND filter cases — all untested. HTTPS deploy / checkpoint 6 (full demo on deployed devices) not started. Known issues: email confirmation in a new tab requires reopening the invite link; an issued video URL stays valid up to 60 s after revocation; refresh needed after approving a suggestion; upload size limit is enforced only after the server receives the file (set a proxy limit at deploy).
+Testing / deployment gaps (see `PROGRESS.md`): real Supabase auth, Storage and signed URLs; browser UI; phone camera / live QR scanning; expired and wrong-email invites; OR/AND filter cases — all untested. HTTPS deploy / checkpoint 6 (full demo on deployed devices) not started; QR camera scanning needs HTTPS or localhost. Known issues: an issued video URL stays valid up to 60 s after revocation; refresh needed after approving a suggestion; upload size limit is enforced only after the server receives the file (set a proxy limit at deploy).

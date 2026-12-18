@@ -4,6 +4,8 @@ import { Alert, Avatar, Button, Empty, Field, Loading, Logo, cx } from './ui'
 import Layout from './Layout'
 import Signs from './Signs'
 import Sharing from './Sharing'
+import Connect from './Connect'
+import { clearInvite, storedInvite } from './invite'
 import TeacherSuggestions from './TeacherSuggestions'
 
 const values = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
@@ -71,12 +73,16 @@ function Home({ user }: { user: User }) {
   const parent = user.role === 'parent'
   const [tab, setTab] = useState(parent ? 'dashboard' : 'dictionary'), [pending, setPending] = useState(0), [dictVersion, setDictVersion] = useState(0), [addSignal, setAddSignal] = useState(0)
   const [adding, setAdding] = useState(false), [busy, setBusy] = useState(false)
-  const load = () => api<Child[]>('/children').then(r => { setChildren(r); setSelected(s => r.some(c => c.id === s) ? s : r[0]?.id ?? '') }).catch(e => setNote({ kind: 'error', text: e.message }))
+  const load = (select?: string) => api<Child[]>('/children').then(r => {
+    setChildren(r); setSelected(s => select && r.some(c => c.id === select) ? select : r.some(c => c.id === s) ? s : r[0]?.id ?? '')
+  }).catch(e => setNote({ kind: 'error', text: e.message }))
   useEffect(() => {
-    const token = sessionStorage.getItem('invite')
+    const token = storedInvite()
     if (!token) { load(); return }
-    sessionStorage.removeItem('invite')
-    api('/invitations/accept', 'POST', { token }).then(() => setNote({ kind: 'success', text: 'Invitation accepted.' })).catch(e => setNote({ kind: 'error', text: e.message })).finally(load)
+    api('/invitations/accept', 'POST', { token })
+      .then(() => { clearInvite(); setNote({ kind: 'success', text: 'Invitation accepted.' }) })
+      .catch(e => { if (e.status === 404) clearInvite(); setNote({ kind: 'error', text: e.message }) })
+      .finally(() => load())
   }, [])
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const form = e.currentTarget; setBusy(true)
@@ -86,8 +92,9 @@ function Home({ user }: { user: User }) {
   const cur = children?.find(c => c.id === selected)
   const tabs = parent ? [{ id: 'dashboard', label: 'Dashboard' }, { id: 'children', label: 'Children' }, { id: 'dictionary', label: 'Dictionary' }, { id: 'share', label: 'Sharing' }, { id: 'review', label: 'Suggestions', badge: pending }]
     : [{ id: 'dictionary', label: 'Search signs' }, { id: 'my-suggestions', label: 'My suggestions' }]
-  const childNav = !parent && children ? { items: children.map(c => ({ id: c.id, name: c.display_name })), selected, onSelect: setSelected } : undefined
-  return <Layout name={user.name} role={user.role} tabs={tabs} tab={tab} onTab={setTab} onSignOut={() => supabase.auth.signOut()} childNav={childNav}>
+  const topTabs = parent ? undefined : [{ id: 'connect', label: 'Connect' }]
+  const childNav = !parent && children ? { items: children.map(c => ({ id: c.id, name: c.display_name })), selected, onSelect: (id: string) => { setSelected(id); if (tab === 'connect') setTab('dictionary') } } : undefined
+  return <Layout name={user.name} role={user.role} tabs={tabs} tab={tab} onTab={setTab} onSignOut={() => supabase.auth.signOut()} childNav={childNav} topTabs={topTabs}>
     <div className="space-y-5">
       {note && <Alert kind={note.kind}>{note.text}</Alert>}
       {!children ? <Loading /> : <>
@@ -95,9 +102,9 @@ function Home({ user }: { user: User }) {
           {children.map(c => <button key={c.id} type="button" aria-pressed={c.id === selected} onClick={() => setSelected(c.id)}
             className={cx('flex min-h-12 items-center gap-2 rounded-full border px-4 font-semibold', c.id === selected ? 'border-brand-700 bg-brand-700 text-white' : 'border-slate-400 bg-white')}>
             <Avatar name={c.display_name} /><span>{c.display_name}</span></button>)}</div>}
-        {!children.length && tab !== 'children' && (parent
+        {!children.length && tab !== 'children' && tab !== 'connect' && (parent
           ? <Empty title="Add your first child">Create a profile, then record the signs your child uses at home.<span className="mt-4 block"><Button onClick={() => { setAdding(true); setTab('children') }}>Add a child</Button></span></Empty>
-          : <Empty title="No shared dictionaries yet">Ask a parent for an invitation link and open it while signed in as a teacher.</Empty>)}
+          : <Empty title="No shared dictionaries yet">Ask a parent for an invitation code, link, or QR code, then connect in the Connect tab.<span className="mt-4 block"><Button onClick={() => setTab('connect')}>Connect a child</Button></span></Empty>)}
         {parent && tab === 'children' && <section className="space-y-4">
           <div className="flex items-center justify-between gap-3"><h1>My children</h1><Button onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : '+ Add child'}</Button></div>
           {adding && <form onSubmit={add} className="card space-y-3"><Field label="Child’s name"><input className="input" name="display_name" required maxLength={60} /></Field><Button type="submit" busy={busy}>Save child</Button></form>}
@@ -105,6 +112,7 @@ function Home({ user }: { user: User }) {
             <Button onClick={() => { setSelected(c.id); setTab('dictionary') }}>Open dictionary</Button><ManageChild child={c} onDone={load} /></div>)}
         </section>}
         {parent && cur && tab === 'dashboard' && <Dashboard user={user} child={cur} go={go} />}
+        {!parent && tab === 'connect' && <Connect onConnected={cid => { setNote({ kind: 'success', text: 'Invitation accepted.' }); load(cid); setTab('dictionary') }} />}
         {selected && <div key={selected}><div hidden={tab !== 'dictionary'}><Signs childId={selected} guardian={parent} refresh={dictVersion} addSignal={addSignal} /></div>
           {parent && <div hidden={tab !== 'share' && tab !== 'review'}><Sharing childId={selected} part={tab === 'review' ? 'review' : 'share'} onPending={setPending} onChanged={() => setDictVersion(v => v + 1)} /></div>}
           {!parent && tab === 'my-suggestions' && <TeacherSuggestions childId={selected} />}</div>}

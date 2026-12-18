@@ -26,7 +26,9 @@ def test_full_workflow():
         be(i); assert api.get(f"/children/{cid}/signs").status_code == 404
         assert api.get(f"/signs/{sid}/url").status_code == 404
     be(1); token = api.post(f"/children/{cid}/invitations", json={}).json()["token"]
-    be(3); assert api.post("/invitations/accept", json={"token": token}).status_code == 200
+    assert len(token) == 12 and token.isalnum() and token.upper() == token
+    code = "-".join(token[i:i + 4] for i in range(0, 12, 4)).lower()
+    be(3); assert api.post("/invitations/accept", json={"token": code}).status_code == 200
     assert api.post("/invitations/accept", json={"token": token}).status_code == 404
     assert api.get(f"/children/{cid}/signs?q=drink").json()[0]["features"] == {"hand": ["pointing"]}
     assert api.get(f"/signs/{sid}/url").status_code == 200

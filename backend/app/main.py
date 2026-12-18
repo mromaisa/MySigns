@@ -1,4 +1,4 @@
-import hashlib, json, os, secrets, uuid
+import hashlib, json, os, re, secrets, uuid
 from uuid import UUID
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -129,12 +129,15 @@ def media_url(sid: UUID, user=Depends(me)):
     return {"url": os.environ["SUPABASE_URL"] + "/storage/v1" + r["signedURL"]}
 
 def digest(t): return hashlib.sha256(t.encode()).hexdigest()
+CODE_ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789"
+def new_code(): return "".join(secrets.choice(CODE_ALPHABET) for _ in range(12))
+def normalize_code(t): return re.sub(r"[^A-Za-z0-9]", "", t).upper()
 class Invite(BaseModel): email: str | None = None
 class Accept(BaseModel): token: str
 
 @app.post("/children/{cid}/invitations")
 def invite(cid: UUID, b: Invite, user=Depends(me)):
-    token = secrets.token_urlsafe(32)
+    token = new_code()
     with db() as c:
         require(c, user["id"], cid, True)
         c.execute("insert into invitations(child_id,token_hash,email,expires_at) values(%s,%s,%s,now()+interval '48 hours')", [cid, digest(token), (b.email or "").strip().lower() or None])
@@ -143,9 +146,13 @@ def invite(cid: UUID, b: Invite, user=Depends(me)):
 @app.post("/invitations/accept")
 def accept(b: Accept, user=Depends(me)):
     if user["role"] != "teacher": raise HTTPException(403, "Sign in with a teacher account")
+    candidates = list(dict.fromkeys([digest(b.token), digest(normalize_code(b.token))]))
     with db() as c:
-        inv = c.execute("""update invitations set accepted_at=now() where token_hash=%s and accepted_at is null and expires_at>now()
-          and (email is null or email=%s) returning child_id""", [digest(b.token), user["email"].lower()]).fetchone()
+        inv = None
+        for h in candidates:
+            inv = c.execute("""update invitations set accepted_at=now() where token_hash=%s and accepted_at is null and expires_at>now()
+              and (email is null or email=%s) returning child_id""", [h, user["email"].lower()]).fetchone()
+            if inv: break
         if not inv: raise HTTPException(404, "Invitation is invalid or expired")
         c.execute("insert into child_access(child_id, user_id) values(%s, %s) on conflict (child_id, user_id) where revoked_at is null do nothing",
     [inv["child_id"], user["id"]],

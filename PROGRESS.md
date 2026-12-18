@@ -23,7 +23,7 @@ expired and wrong-email invites, OR/AND filter cases.
 - HTTPS deployment; responsive and accessibility checks on real devices
 
 ## Known issues
-- If email confirmation opens a new tab, the teacher must open the invite link again.
+- Pending invitation tokens are kept in localStorage across reloads/tabs until accepted (or 404 clears them); parents still need to create a new invite after it expires.
 - An already issued video URL stays valid for up to 60 s after revocation.
 - After accepting a suggestion, refresh to update the parent's dictionary list.
 - The upload size limit is checked after the server receives the file; set a proxy limit when deploying.
@@ -49,3 +49,10 @@ Everything in this release: backend/, frontend/, AGENTS.md, PROGRESS.md, README.
 - Added optional `childNav` to `Layout.tsx`: the teacher sidebar lists accessible children as clickable tiles with the active child highlighted; selecting a child reveals two indented sub-tiles (`Search signs`, `My suggestions`). One responsive nav tree (horizontal scroll on mobile, vertical column on desktop) avoids duplicate buttons.
 - `App.tsx` builds `childNav` from the teacher's children and limits the horizontal child pills to parents.
 - Verified here: `npm run build` (tsc + vite) passes. `npm run test:integration` not run here (needs the throwaway Postgres/backend).
+
+## Invitation connection codes and QR (2026-12-18)
+- Backend: invitations now generate a 12-character uppercase code from an unambiguous alphabet; `/invitations/accept` normalizes case/spaces/hyphens and still accepts legacy raw tokens; no migration needed.
+- Frontend: parent `Sharing.tsx` shows the grouped code, link, copy buttons, and a QR code (`qrcode.react`); new `invite.ts` parses links/codes and preserves pending invites in `localStorage` until accepted (cleared on 404).
+- Teacher: added a `Connect` tab (`Connect.tsx`) accepting a link or code, plus live QR scanning (`jsQR` + `getUserMedia`) with permission/camera fallback to manual entry. On success the new child is selected automatically. Connect is a top-level nav item before the Children list; child sub-tiles are only Search signs and My suggestions.
+- Extended `backend/tests/test_flow.py` (code format, hyphenated lowercase accept, reuse) and `frontend/tests/integration.test.tsx` (code connect, deep link after revoke, parser unit cases, QR render).
+- Verified here: `npm run build` passes; `python3 -m py_compile` passes; QR component renders expected SVG title. NOT run here: backend pytest (no pytest/Postgres) and integration Vitest (Node 20/undici and no throwaway Postgres); live camera QR scan needs a browser/HTTPS or localhost.
