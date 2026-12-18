@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { api, upload, FEATURES, Sign } from './lib'
 import Recorder, { Clip } from './Recorder'
-import { Alert, Badge, Button, Empty, Field, Loading, cx } from './ui'
+import { Alert, Badge, Button, Empty, Field, Loading, Spinner, cx } from './ui'
 
 const words = (s: string) => s.replace(/_/g, ' ')
 const Chip = ({ name, value, on }: { name: string; value: string; on?: boolean }) =>
@@ -91,6 +91,62 @@ function Detail({ sign, childId, guardian, done }: { sign: Sign; childId: string
 }
 
 const MODES = [['meaning', 'Meaning'], ['category', 'Category'], ['gesture', 'Gesture']]
+const URL_TTL = 45000
+
+function SignCard({ sign, onOpen }: { sign: Sign; onOpen: () => void }) {
+  const ref = useRef<HTMLVideoElement>(null), mount = useRef(true), fetchedAt = useRef(0), wantPlay = useRef(false), retried = useRef(false)
+  const [url, setUrl] = useState(''), [failed, setFailed] = useState(false)
+  const loadUrl = useCallback(async () => {
+    try {
+      const r = await api<{ url: string }>(`/signs/${sign.id}/url`)
+      if (!mount.current) return ''
+      fetchedAt.current = Date.now(); setUrl(r.url); setFailed(false)
+      return r.url
+    } catch {
+      if (mount.current) { setUrl(''); setFailed(true) }
+      return ''
+    }
+  }, [sign.id])
+  const attemptPlay = useCallback(() => {
+    const v = ref.current
+    if (!v) return
+    v.muted = true
+    const p = v.play()
+    if (p) void p.catch(() => {
+      if (!wantPlay.current || retried.current) return
+      retried.current = true; void loadUrl()
+    })
+  }, [loadUrl])
+  useEffect(() => {
+    mount.current = true; void loadUrl()
+    return () => { mount.current = false; ref.current?.pause() }
+  }, [loadUrl])
+  useEffect(() => { if (url && wantPlay.current) attemptPlay() }, [url, attemptPlay])
+  const start = () => {
+    wantPlay.current = true; retried.current = false
+    if (!url || Date.now() - fetchedAt.current > URL_TTL) { void loadUrl(); return }
+    attemptPlay()
+  }
+  const stop = () => {
+    wantPlay.current = false
+    const v = ref.current
+    if (!v) return
+    v.pause(); v.currentTime = 0
+  }
+  return <button type="button" onClick={onOpen} onMouseEnter={start} onMouseLeave={stop} onFocus={start} onBlur={stop}
+    className="card group flex flex-col overflow-hidden p-0 text-left transition-colors hover:border-brand-600">
+    <span aria-hidden className="relative block aspect-video w-full overflow-hidden bg-brand-100">
+      {url && <video ref={ref} src={`${url}#t=0.001`} preload="metadata" muted playsInline aria-hidden="true" tabIndex={-1}
+        className="pointer-events-none absolute inset-0 size-full rounded-none bg-brand-100 object-cover"
+        onError={() => { if (retried.current) { setUrl(''); setFailed(true) } else { retried.current = true; void loadUrl() } }} />}
+      {!url && !failed && <span className="absolute inset-0 grid place-items-center text-brand-700"><Spinner /></span>}
+      <span className="absolute bottom-2 right-2 grid size-10 place-items-center rounded-full bg-white text-brand-800 shadow-sm transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0">▶</span>
+    </span>
+    <span className="block space-y-1 p-4"><span className="block text-lg font-bold">{sign.meaning}</span>
+      <span className="flex flex-wrap gap-2"><Badge>{sign.category}</Badge>{sign.status === 'retired' && <Badge warn>Retired</Badge>}</span>
+      {sign.context && <span className="block text-sm text-muted line-clamp-2">{sign.context}</span>}
+      <span className="block pt-1 text-sm font-semibold text-brand-700">View details →</span></span></button>
+}
 export default function Signs({ childId, guardian, refresh = 0, addSignal = 0 }: { childId: string; guardian: boolean; refresh?: number; addSignal?: number }) {
   const [signs, setSigns] = useState<Sign[] | null>(null), [open, setOpen] = useState<Sign | null>(null), [adding, setAdding] = useState(false)
   const [mode, setMode] = useState('meaning'), [query, setQuery] = useState(''), [cats, setCats] = useState<string[]>([]), [cat, setCat] = useState(''), [error, setError] = useState('')
@@ -125,12 +181,6 @@ export default function Signs({ childId, guardian, refresh = 0, addSignal = 0 }:
     {!signs ? <Loading /> : <>
       {!error && <p aria-live="polite" className="text-sm text-muted">{signs.length} {signs.length === 1 ? 'sign' : 'signs'}</p>}
       {!signs.length && !error && (guardian && !query ? <Empty title="No signs yet">Tap “Add sign” to record the first one.</Empty> : <Empty title="No signs found">Try different words, or choose fewer gesture details.</Empty>)}
-      <div className="grid gap-4 sm:grid-cols-2">{signs.map(s => <button key={s.id} type="button" onClick={() => setOpen(s)} className="card flex flex-col overflow-hidden p-0 text-left hover:border-brand-600">
-        <span aria-hidden className="relative grid aspect-video w-full place-items-center bg-brand-100"><span className="text-5xl font-bold text-brand-700">{s.meaning[0]?.toUpperCase()}</span>
-          <span className="absolute bottom-2 right-2 grid size-10 place-items-center rounded-full bg-white text-brand-800">▶</span></span>
-        <span className="block space-y-1 p-4"><span className="block text-lg font-bold">{s.meaning}</span>
-          <span className="flex flex-wrap gap-2"><Badge>{s.category}</Badge>{s.status === 'retired' && <Badge warn>Retired</Badge>}</span>
-          {s.context && <span className="block text-sm text-muted line-clamp-2">{s.context}</span>}
-          <span className="block pt-1 text-sm font-semibold text-brand-700">View details →</span></span></button>)}</div></>}
+      <div className="grid gap-4 sm:grid-cols-2">{signs.map(s => <SignCard key={s.id} sign={s} onOpen={() => setOpen(s)} />)}</div></>}
   </section>
 }

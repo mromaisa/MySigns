@@ -14,7 +14,7 @@ Auth and roles, child creation, record/choose/preview/retake, private upload wit
 expired and wrong-email invites, OR/AND filter cases.
 
 ## Incomplete
-- Video thumbnails (result cards are text only)
+- Stored thumbnails (result cards show muted first-frame video previews from signed URLs; no separate thumbnail key/generation)
 - Server-side duration check (the backend trusts the browser's value; needs ffprobe)
 - Avatar upload/UI (edit/delete child profile ARE implemented via `PATCH`/`DELETE /children/{cid}` and the ManageChild form; the API accepts only a short `avatar` string on create)
 - List or cancel individual pending invitations (revoking any teacher cancels all)
@@ -56,3 +56,9 @@ Everything in this release: backend/, frontend/, AGENTS.md, PROGRESS.md, README.
 - Teacher: added a `Connect` tab (`Connect.tsx`) accepting a link or code, plus live QR scanning (`jsQR` + `getUserMedia`) with permission/camera fallback to manual entry. On success the new child is selected automatically. Connect is a top-level nav item before the Children list; child sub-tiles are only Search signs and My suggestions.
 - Extended `backend/tests/test_flow.py` (code format, hyphenated lowercase accept, reuse) and `frontend/tests/integration.test.tsx` (code connect, deep link after revoke, parser unit cases, QR render).
 - Verified here: `npm run build` passes; `python3 -m py_compile` passes; QR component renders expected SVG title. NOT run here: backend pytest (no pytest/Postgres) and integration Vitest (Node 20/undici and no throwaway Postgres); live camera QR scan needs a browser/HTTPS or localhost.
+
+## Video previews on sign cards (2026-12-18)
+- `frontend/src/Signs.tsx`: replaced the first-letter placeholder with a `SignCard` component that fetches each card's signed URL from `GET /signs/{sid}/url` and renders a muted `<video preload="metadata" playsInline>` first-frame preview.
+- Hover/focus starts muted playback; leave/blur pauses and resets `currentTime` to 0. URLs older than 45 s refresh before playing, and a single retry handles playback/load errors, falling back to the neutral placeholder.
+- The play badge fades on hover/focus; existing card accessibility names, click-to-detail flow, and tests remain unchanged.
+- Verified here: `npm run build` (tsc + vite) passes. NOT run here: `npm run test:integration` (needs throwaway Postgres and the fake Supabase/backend).

@@ -89,7 +89,7 @@ No router library. `App.tsx` gates on `onAuthStateChange` → `uid`; `GET /me` �
 ## Incomplete / missing vs `mvp_handoff.md`
 Must-haves not delivered:
 - **Child communication board** (Module 7) — no screen/component at all.
-- **Thumbnails / visual browsing** — result cards use a first-letter placeholder; `sign_media` has no thumbnail key; no thumbnail generation.
+- **Thumbnails / visual browsing** — result cards show a muted first-frame video preview from a short-lived signed URL; `sign_media` has no thumbnail key and there is no separate thumbnail generation.
 - **In-app notifications** (Module 6) — no `notifications` table, no `GET /notifications` or `POST /notifications/{id}/read`; only a pending-suggestion badge in the parent UI; no records for sign added, suggestion, review, invite accepted, or revocation.
 - **Access/permission audit log** (§11.11) — permission changes are not logged.
 
