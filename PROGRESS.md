@@ -37,3 +37,10 @@ Everything in this release: backend/, frontend/, AGENTS.md, PROGRESS.md, README.
 ## Documentation update (2026-12-18)
 - `AGENTS.md` rewritten from a high-level summary into a full repo reference: folder tree, database models, API endpoints, frontend state/auth, conventions, and an incomplete/missing analysis against `mvp_handoff.md`.
 - Corrected the stale "Edit/delete child profile" item in the Incomplete list above (both endpoints and UI exist).
+
+## Teacher suggestion status (2026-12-18)
+- Added `GET /children/{cid}/suggestions/mine`: teacher-only, child-access checked, returns the teacher's own suggestions with `status`, `reviewed_at` and the sign's current meaning/context; no migration needed.
+- Added `Suggestion` type and `mySuggestions()` to `frontend/src/lib.ts`, plus a "My suggestions" teacher tab (`TeacherSuggestions.tsx`) showing pending/approved/rejected entries with status text (not colour alone).
+- Extended `backend/tests/test_flow.py` (pending before review, accepted after, 403 for parent, 404 after revocation) and `frontend/tests/integration.test.tsx` (teacher sees Pending then Approved).
+- Verified here: `npm run build` (tsc + vite) passes; `python3 -m py_compile` passes.
+- NOT run here: `python -m pytest` (no pytest/fastapi installed, no `TEST_DATABASE_URL`) and `npm run test:integration` (no throwaway Postgres; vitest 5 workers fail on Node 20 because undici needs Node 22 APIs). Run both in the documented test environment.

@@ -4,6 +4,7 @@ import { Alert, Avatar, Button, Empty, Field, Loading, Logo, cx } from './ui'
 import Layout from './Layout'
 import Signs from './Signs'
 import Sharing from './Sharing'
+import TeacherSuggestions from './TeacherSuggestions'
 
 const values = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
 type Note = { kind: 'error' | 'success' | 'info'; text: string } | null
@@ -84,7 +85,7 @@ function Home({ user }: { user: User }) {
   const go = (t: string, addNew = false) => { setTab(t); if (addNew) setAddSignal(n => n + 1) }
   const cur = children?.find(c => c.id === selected)
   const tabs = parent ? [{ id: 'dashboard', label: 'Dashboard' }, { id: 'children', label: 'Children' }, { id: 'dictionary', label: 'Dictionary' }, { id: 'share', label: 'Sharing' }, { id: 'review', label: 'Suggestions', badge: pending }]
-    : [{ id: 'dictionary', label: 'Search signs' }]
+    : [{ id: 'dictionary', label: 'Search signs' }, { id: 'my-suggestions', label: 'My suggestions' }]
   return <Layout name={user.name} role={user.role} tabs={tabs} tab={tab} onTab={setTab} onSignOut={() => supabase.auth.signOut()}>
     <div className="space-y-5">
       {note && <Alert kind={note.kind}>{note.text}</Alert>}
@@ -104,7 +105,8 @@ function Home({ user }: { user: User }) {
         </section>}
         {parent && cur && tab === 'dashboard' && <Dashboard user={user} child={cur} go={go} />}
         {selected && <div key={selected}><div hidden={tab !== 'dictionary'}><Signs childId={selected} guardian={parent} refresh={dictVersion} addSignal={addSignal} /></div>
-          {parent && <div hidden={tab !== 'share' && tab !== 'review'}><Sharing childId={selected} part={tab === 'review' ? 'review' : 'share'} onPending={setPending} onChanged={() => setDictVersion(v => v + 1)} /></div>}</div>}
+          {parent && <div hidden={tab !== 'share' && tab !== 'review'}><Sharing childId={selected} part={tab === 'review' ? 'review' : 'share'} onPending={setPending} onChanged={() => setDictVersion(v => v + 1)} /></div>}
+          {!parent && tab === 'my-suggestions' && <TeacherSuggestions childId={selected} />}</div>}
       </>}
     </div>
   </Layout>

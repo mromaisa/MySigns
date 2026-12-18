@@ -31,10 +31,15 @@ def test_full_workflow():
     assert api.get(f"/children/{cid}/signs?q=drink").json()[0]["features"] == {"hand": ["pointing"]}
     assert api.get(f"/signs/{sid}/url").status_code == 200
     assert api.post(f"/signs/{sid}/suggestions", json={"meaning": "Juice"}).status_code == 200
+    mine = api.get(f"/children/{cid}/suggestions/mine")
+    assert mine.status_code == 200 and mine.json()[0]["status"] == "pending"
     assert api.get(f"/children/{cid}/signs").json()[0]["meaning"] == "Water"
     be(1); g = api.get(f"/children/{cid}/suggestions").json()[0]
+    assert api.get(f"/children/{cid}/suggestions/mine").status_code == 403
     assert api.post(f"/suggestions/{g['id']}/review", json={"accept": True, "meaning": "Juice"}).status_code == 200
     assert api.get(f"/children/{cid}/signs").json()[0]["version"] == 2
-    api.delete(f"/children/{cid}/access/00000000-0000-0000-0000-000000000003")
+    be(3); assert api.get(f"/children/{cid}/suggestions/mine").json()[0]["status"] == "accepted"
+    be(1); api.delete(f"/children/{cid}/access/00000000-0000-0000-0000-000000000003")
     be(3); assert api.get(f"/signs/{sid}/url").status_code == 404
+    assert api.get(f"/children/{cid}/suggestions/mine").status_code == 404
     be(1); assert api.delete(f"/signs/{sid}").status_code == 200

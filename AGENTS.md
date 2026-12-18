@@ -24,6 +24,7 @@ frontend/
   src/Signs.tsx        dictionary, 3 search modes, add/edit/detail/delete, player
   src/Recorder.tsx     getUserMedia + MediaRecorder, preview/retake, file picker
   src/Sharing.tsx      invite link, access list/revoke, suggestion review
+  src/TeacherSuggestions.tsx  teacher's own suggestions with status (My suggestions tab)
   src/lib.ts           Supabase client, api()/upload(), FEATURES, shared types
   src/ui.tsx           Button, Alert, Badge, Field, Empty, Loading, Logo, Avatar, cx
   src/main.tsx         reads #invite=<token> into sessionStorage, mounts App
@@ -67,12 +68,13 @@ Auth: every request resolves `auth_user()` (Bearer JWT validated via `GET /auth/
 | DELETE | `/children/{cid}/access/{uid}` | guardian revoke; also expires pending invitations |
 | POST | `/signs/{sid}/suggestions` | teacher; separate suggestion record |
 | GET | `/children/{cid}/suggestions` | guardian; pending suggestions |
+| GET | `/children/{cid}/suggestions/mine` | teacher; own suggestions for child with status (pending/accepted/rejected) |
 | POST | `/suggestions/{gid}/review` | guardian; `accept` bool + edited meaning/context |
 
 Upload rules: WebM/MP4 magic bytes, ≤25 MB, duration 1–20 s; key `{cid}/{uuid}.{ext}`. Storage failures roll back the DB insert/delete.
 
 ## Frontend routes, state, auth
-No router library. `App.tsx` gates on `onAuthStateChange` → `uid`; `GET /me` → profile (403 → role/name form) → `Home` with tab state: parent `dashboard|children|dictionary|share|review`, teacher `dictionary` only. Children selected by in-memory `selected` id; "Add sign" uses `addSignal` counter, dictionary refresh uses `dictVersion` counter. `main.tsx` captures `#invite=<token>` into `sessionStorage`; `Home` consumes and POSTs `/invitations/accept` once on mount. `lib.ts`: Supabase client, `token()` from `getSession()`, `api()` (JSON + Bearer, throws with `detail`/`status`), `upload()` (XHR with progress), `FEATURES` vocabulary, `Sign`/`Child`/`User` types. UI states: Loading, Alert (error/success/info), Empty, Badge, upload progress; playback speed 0.5×/1×, no autoplay.
+No router library. `App.tsx` gates on `onAuthStateChange` → `uid`; `GET /me` → profile (403 → role/name form) → `Home` with tab state: parent `dashboard|children|dictionary|share|review`, teacher `dictionary|my-suggestions`. Children selected by in-memory `selected` id; "Add sign" uses `addSignal` counter, dictionary refresh uses `dictVersion` counter. `main.tsx` captures `#invite=<token>` into `sessionStorage`; `Home` consumes and POSTs `/invitations/accept` once on mount. `lib.ts`: Supabase client, `token()` from `getSession()`, `api()` (JSON + Bearer, throws with `detail`/`status`), `upload()` (XHR with progress), `mySuggestions()` (teacher's own suggestions), `FEATURES` vocabulary, `Sign`/`Child`/`User`/`Suggestion` types. UI states: Loading, Alert (error/success/info), Empty, Badge, upload progress; playback speed 0.5×/1×, no autoplay.
 
 ## Conventions
 - Backend is intentionally flat: routes, dependencies and request schemas in `main.py`; helpers in `core.py`; ranking in `search.py`. Use `db()` context manager (psycopg `dict_row`), not an ORM.

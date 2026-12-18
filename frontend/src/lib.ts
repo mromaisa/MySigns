@@ -9,6 +9,7 @@ export async function api<T = any>(path: string, method = 'GET', body?: unknown)
   if (!r.ok) throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : 'Request failed'), { status: r.status })
   return data
 }
+export const mySuggestions = (cid: string) => api<Suggestion[]>(`/children/${cid}/suggestions/mine`)
 export async function upload(path: string, form: FormData, onProgress: (n: number) => void) {
   const auth = await token()
   return new Promise<void>((ok, fail) => {
@@ -27,3 +28,4 @@ export const FEATURES: Record<string, string[]> = {
 export type Sign = { id: string; meaning: string; category: string; context: string; status: string; aliases: string[]; features: Record<string, string[]> }
 export type Child = { id: string; display_name: string }
 export type User = { name: string; role: 'parent' | 'teacher' }
+export type Suggestion = { id: string; sign_id: string; meaning: string | null; context: string | null; note: string | null; status: 'pending' | 'accepted' | 'rejected'; created_at: string; reviewed_at: string | null; current_meaning: string; current_context: string }

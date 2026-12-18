@@ -190,6 +190,15 @@ def pending(cid: UUID, user=Depends(me)):
         return c.execute("""select g.id,g.meaning,g.context,g.note,s.meaning current_meaning,s.context current_context from sign_suggestions g
           join signs s on s.id=g.sign_id where s.child_id=%s and g.status='pending' order by g.created_at""", [cid]).fetchall()
 
+@app.get("/children/{cid}/suggestions/mine")
+def my_suggestions(cid: UUID, user=Depends(me)):
+    if user["role"] != "teacher": raise HTTPException(403, "Teachers only")
+    with db() as c:
+        require(c, user["id"], cid)
+        return c.execute("""select g.id,g.sign_id,g.meaning,g.context,g.note,g.status,g.created_at,g.reviewed_at,
+          s.meaning current_meaning,s.context current_context from sign_suggestions g
+          join signs s on s.id=g.sign_id where s.child_id=%s and g.teacher_id=%s order by g.created_at desc""", [cid, user["id"]]).fetchall()
+
 @app.patch("/children/{cid}")
 def edit_child(cid: UUID, b: Child, user=Depends(me)):
     with db() as c:
