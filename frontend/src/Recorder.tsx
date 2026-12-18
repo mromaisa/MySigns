@@ -32,7 +32,7 @@ export default function Recorder({ clip, onClip }: { clip: Clip | null; onClip: 
     {clip && <video src={clip.url} controls playsInline />}
     {on && <p className="font-semibold text-red-700">● Recording… stops automatically after 15 seconds</p>}
     <button type="button" className="btn btn-primary w-full sm:w-auto" onClick={on ? stop : start}>{on ? 'Stop recording' : clip ? 'Retake' : 'Record video'}</button>
-    <input type="file" className="input mt-3 py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-100 file:px-3 file:py-2 file:font-semibold file:text-brand-800" accept="video/webm,video/mp4" aria-label="Or choose a video" onChange={e => pick(e.target.files?.[0])} />
+    <input type="file" className="input mt-3 py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-100 file:px-3 file:py-2 file:font-semibold file:text-brand-800" accept="video/*" aria-label="Or choose a video" onChange={e => pick(e.target.files?.[0])} />
     {error && <p role="alert" className="mt-2 font-medium text-red-700">{error}</p>}
   </div>
 }

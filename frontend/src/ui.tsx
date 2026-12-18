@@ -11,8 +11,9 @@ const tones = { error: 'border-red-300 bg-red-50 text-red-900', success: 'border
 export const Alert = ({ kind = 'info', children }: { kind?: keyof typeof tones; children: ReactNode }) =>
   <div role={kind === 'error' ? 'alert' : 'status'} className={cx('rounded-xl border px-4 py-3 text-sm font-medium', tones[kind])}>{children}</div>
 
-export const Badge = ({ children, warn }: { children: ReactNode; warn?: boolean }) =>
-  <span className={cx('inline-block rounded-full px-3 py-1 text-xs font-semibold', warn ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-800')}>{children}</span>
+const badgeTones = { neutral: 'bg-slate-100 text-slate-800', warn: 'bg-amber-100 text-amber-900', success: 'bg-green-100 text-green-900', danger: 'bg-red-100 text-red-900' }
+export const Badge = ({ children, warn, tone }: { children: ReactNode; warn?: boolean; tone?: keyof typeof badgeTones }) =>
+  <span className={cx('inline-block rounded-full px-3 py-1 text-xs font-semibold', badgeTones[tone ?? (warn ? 'warn' : 'neutral')])}>{children}</span>
 export const Field = ({ label, children }: { label: string; children: ReactNode }) =>
   <label className="block"><span className="mb-1 block text-sm font-semibold">{label}</span>{children}</label>
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) =>

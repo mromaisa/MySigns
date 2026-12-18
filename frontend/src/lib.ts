@@ -61,6 +61,7 @@ export type User = { id: string; name: string; role: 'parent' | 'teacher' }
 export type Suggestion = {
   id: string
   sign_id: string
+  teacher_name?: string | null
   meaning: string | null
   context: string | null
   note: string | null
