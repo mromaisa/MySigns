@@ -444,9 +444,8 @@ hackathon.
                           private S3-compatible   thumbnails
                           storage                 
 
-  Authentication          Supabase Auth OR one    User authentication
-                          FastAPI auth            
-                          implementation          
+  Authentication          Supabase Auth OR        User authentication
+                                  
 
   Local storage           IndexedDB               Offline metadata/media
                                                   queue
